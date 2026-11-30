@@ -1,50 +1,41 @@
 # Problems & Solutions
 
-A record of every DSA problem I solve: the problem, how I thought about it, the final solution, and what to remember. Read this before interviews and before reattempting a problem.
+My notes on every DSA problem I solve. Read this before interviews and before trying a problem again.
 
-**How to use this file before reattempting:** read only the *Problem* and *Trigger* of an entry, close the file, and try to solve it from scratch. Open the rest only to check yourself.
+**Tip:** Before retrying a problem, read only the *Problem* and *Spot it* lines, close the file, and try to solve it on your own. Open the rest only to check yourself.
 
-## Index
+## List of problems
 
-| # | Problem | Pattern | Time | Space | Status |
-|---|---------|---------|------|-------|--------|
-| 1 | [Contains Duplicate](#1-contains-duplicate) | Arrays & Hashing | O(n) | O(n) | Solved |
-| 2 | [Valid Anagram](#2-valid-anagram) | Arrays & Hashing | O(n) | O(1) | Solved |
+| # | Problem | Idea in one line |
+|---|---------|------------------|
+| 1 | Contains Duplicate | Remember what you've seen; shout if it repeats |
+| 2 | Valid Anagram | Count the letters of both words; counts must match |
+| 3 | Two Sum | For each number, check if its partner was already seen |
 
 ---
 
 ## 1. Contains Duplicate
 
-**Pattern:** Arrays & Hashing  
-**File:** `01-arrays-hashing/ContainsDuplicate.java`
-
-### Problem
-Given an integer array `nums`, return `true` if any value appears at least twice, `false` if every element is distinct.
+**Problem:** Given a list of numbers, say whether any number appears more than once.
 
 ```
 [1, 2, 3, 1] -> true
 [1, 2, 3, 4] -> false
-[3, 3]       -> true
-[]           -> false
 ```
 
-### Trigger (how to recognize it)
-"Any duplicates?" / "Have I seen this value before?"
+**Spot it:** The question is "have I seen this before?"
 
-### Thinking process
-1. The question is really: *"Is this number already in my collection?"* That is a lookup, not a search.
-2. **Brute force:** compare every pair with two nested loops. O(n²) time, O(1) space. Too slow for large inputs.
-3. **Bottleneck:** for every element we rescan the rest of the array just to answer "seen it?".
-4. **Fix:** use a structure with O(1) lookup, so one pass is enough. Record each element as we go, and stop the moment we see one that is already recorded.
-5. **Why a `HashSet` and not a `HashMap`:** we only need existence, not counts. The first repeat ends the search, so counting adds nothing.
-6. **Why not an array of counts:** values can be negative or up to 10⁹, so an array indexed by value is not possible. An array only works when the value range is small and known.
+**How I thought about it**
+- The slow way: compare every number with every other number. Too much work for big lists.
+- The better way: walk through the list once and keep a "seen" box. For each number, if it's already in the box, we found a duplicate. If not, put it in the box.
+- A set is the right box here, because we only care if a number is there, not how many times.
 
-### Solution
+**Solution**
 ```java
 static boolean solve(int[] nums) {
     Set<Integer> seen = new HashSet<>();
     for (int num : nums) {
-        if (!seen.add(num)) {   // add() returns false if it was already present
+        if (!seen.add(num)) {   // add() says "false" if it was already there
             return true;
         }
     }
@@ -52,138 +43,127 @@ static boolean solve(int[] nums) {
 }
 ```
 
-### Complexity
-- **Time:** O(n). One pass, and `add` on a HashSet is O(1) on average.
-- **Space:** O(n) in the worst case (all distinct).
-
-### Remember
-- `HashSet.add()` returns a `boolean`: `true` if newly added, `false` if already there. `if (!set.add(x))` does the check and the insert in a single hash operation.
-- Edge cases: empty array and single-element array are both `false`.
-- Alternative: sort first, then compare neighbours. O(n log n) time, but less extra space.
-- **Always ask about the value constraints** before choosing array vs hash structure.
+**Remember**
+- Empty list or one number: no duplicates, so `false`.
+- Speed: one pass, so it grows in step with the list size. Uses extra memory for the box.
 
 ---
 
 ## 2. Valid Anagram
 
-**Pattern:** Arrays & Hashing (frequency counting)  
-**File:** `01-arrays-hashing/ValidAnagram.java`
-
-### Problem
-Given two strings `s` and `t`, return `true` if `t` is an anagram of `s` (same letters, same counts, any order).
+**Problem:** Say whether two words use exactly the same letters the same number of times (order doesn't matter).
 
 ```
 "anagram", "nagaram" -> true
 "rat", "car"         -> false
-"aab", "abb"         -> false   (same letters, different counts)
-"ab", "abc"          -> false   (different lengths)
 ```
 
-**Constraint:** only lowercase `a` to `z`.
+**Spot it:** "Same letters, any order."
 
-### Trigger
-"Same characters, any order" / "compare character frequencies".
+**How I thought about it**
+- If the two words have different lengths, the answer is no. Stop right there.
+- Order doesn't matter, only how many of each letter. So count the letters.
+- Use one counter for both words: add 1 for each letter of the first word, subtract 1 for each letter of the second. If they're anagrams, everything cancels out to zero.
+- Wrong turn I took: using a set. A set only remembers that a letter exists, not how many times. "aab" and "abb" would wrongly look the same.
+- With only a to z, a simple 26-slot array is enough. `letter - 'a'` turns a letter into a slot number (a = 0, b = 1, ... z = 25).
 
-### Thinking process
-1. Order does not matter. Only which letters and how many of each. Each string reduces to a frequency "fingerprint", and two strings are anagrams when the fingerprints match.
-2. **Quick check first:** different lengths means `false` immediately.
-3. **Approach A, sort both and compare:** O(n log n). Simple but slower.
-4. **Approach B, count letters:** O(n).
-5. **Mistake to avoid: a `HashSet` with removal.** A set remembers only *whether* a letter exists, not *how many times*. For `"aab"` vs `"abb"` it wrongly returns `true`, because the set holds one `a` and one `b` for both. Anagrams need **counts**, so the structure must store counts.
-6. **Use one counting structure for both strings:** `++` for each letter of `s`, `--` for each letter of `t`. If they are anagrams, every count ends at exactly `0`. This works in a single loop because the length check guarantees index `i` is valid in both strings.
-7. **Array vs HashMap:** the constraint says only `a` to `z`, so `int[26]` is faster and uses O(1) space. A HashMap is needed only when the character set is unknown.
-
-### Solution
+**Solution**
 ```java
 static boolean solve(String s, String t) {
     if (s.length() != t.length()) return false;
 
     int[] count = new int[26];
-
     for (int i = 0; i < s.length(); i++) {
-        count[s.charAt(i) - 'a']++;   // letter from s goes up
-        count[t.charAt(i) - 'a']--;   // letter from t goes down
+        count[s.charAt(i) - 'a']++;
+        count[t.charAt(i) - 'a']--;
     }
-
     for (int c : count) {
-        if (c != 0) return false;     // leftover means counts differ
+        if (c != 0) return false;
     }
     return true;
 }
 ```
 
-### HashMap version (when the character set is unknown)
-```java
-Map<Character, Integer> count = new HashMap<>();
-for (int i = 0; i < s.length(); i++) {
-    count.merge(s.charAt(i), 1, Integer::sum);
-    count.merge(t.charAt(i), -1, Integer::sum);
-}
-for (int v : count.values()) {
-    if (v != 0) return false;
-}
-return true;
+**Remember**
+- Which counter to use depends on the letters allowed:
+  - only a to z: 26 slots
+  - any normal keyboard character: 128 slots (use the character itself as the slot)
+  - anything else (like emojis): use a HashMap
+- Capital and small letters are not next to each other in the character table, so `'z' - 'A'` is 57, not 51. Check the first and last letter of each range before trusting a formula like this.
+- Ask in an interview: "Do capital and small letters count as different?"
+
+---
+
+## 3. Two Sum
+
+**Problem:** Given a list of numbers and a target, return the positions (not the values) of the two numbers that add up to the target. Exactly one answer exists, and you can't use the same number twice.
+
+```
+[2, 7, 11, 15], target 9 -> [0, 1]
+[3, 2, 4],      target 6 -> [1, 2]
+[3, 3],         target 6 -> [0, 1]
 ```
 
-### Complexity
-- **Time:** O(n).
-- **Space:** O(1) for `int[26]` (fixed size). O(k) for the HashMap, where k is the number of distinct characters.
+**Spot it:** "Find two numbers that add up to something."
 
-### Remember
-- **Index trick:** `ch - 'a'` maps `'a'..'z'` to `0..25`. A `char` is a number (ASCII): `'a'` is 97, `'z'` is 122, `'A'` is 65, `'0'` is 48.
-- **Choosing the structure from the input:**
+**How I thought about it**
+- The slow way: try every pair of numbers. Too much work for big lists.
+- Key idea: if I'm holding a number, there is only one partner that works: `target - number`. So instead of searching for a partner, just ask "have I already seen it?"
+- So keep a box of numbers I've passed, and next to each number, remember its position. We need the position because that's what the answer asks for.
+- For each number: first check if its partner is in the box. If yes, we're done. If not, put this number in the box.
+- Check first, add after. That way a number can never pair with itself.
+- Wrong turn I took: I only checked the number right next to the current one. The partner can be anywhere in the list, not just beside it.
 
-| Input | Array | Index |
-|---|---|---|
-| lowercase `a` to `z` only | `int[26]` | `ch - 'a'` |
-| any ASCII character | `int[128]` | `ch` |
-| Unicode / unknown | `HashMap<Character, Integer>` | the char itself |
+**Solution**
+```java
+static int[] solve(int[] nums, int target) {
+    Map<Integer, Integer> seen = new HashMap<>();   // number -> its position
 
-- **Uppercase and lowercase as different letters (52 distinct):** `ch - 'A'` alone does not give contiguous indices, because 6 punctuation characters (`[ \ ] ^ _ `` ` ``) sit between `'Z'` (90) and `'a'` (97). `'z' - 'A'` is 57. Either use `new int[58]` with `ch - 'A'`, use `int[128]` with `count[ch]`, or map each range with a helper. **Trace the first and last character of each range before trusting an index formula.**
-- `toLowerCase()` changes the answer (`"Listen"` vs `"Silent"` would match). Only use it if the problem says case does not matter, so ask in an interview: *"Is it case-sensitive?"*
-- Interview follow-up: "What if the strings contain Unicode?" Answer: switch to a HashMap.
+    for (int i = 0; i < nums.length; i++) {
+        int need = target - nums[i];
+
+        if (seen.containsKey(need)) {
+            return new int[]{ seen.get(need), i };  // partner's position, my position
+        }
+        seen.put(nums[i], i);
+    }
+    return new int[]{};
+}
+```
+
+**Remember**
+- The box holds numbers I've already passed, never sums.
+- Answer = the partner's old position (from the box) plus my current position.
+- Test case that catches mistakes: `[2, 11, 7, 15]`, target 9. The answer is `[0, 2]`, and the two numbers are not neighbors.
 
 ---
 
-## Pattern Notes
+## Pattern notes
 
-### Arrays & Hashing
-- **Trigger:** "any duplicates?", "have I seen this before?", "count occurrences", "same elements".
-- **Core idea:** one pass, remember what you have seen. Use a `HashSet` for existence, a `HashMap` or an array for counts.
-- **Choose:** small, known value range means an array. Otherwise a hash structure.
-- **Counting trick:** `++` for one input, `--` for the other. Match means all zeros.
+### Remember what you've seen (Arrays & Hashing)
+- **Spot it:** duplicates, "seen before?", counting, matching pairs.
+- **Idea:** walk through once, keep a box of what you've seen. A set if you only need "is it there?", a map if you need a count or a position.
+- **Which box:** if the possible values are few and known (like a to z), a plain array is fastest. Otherwise use a set or map.
 
 ---
 
-## Template for new entries
+## Template for new problems
 
 ```markdown
 ## N. Problem Name
 
-**Pattern:**  
-**File:** `folder/FileName.java`
+**Problem:** (one or two lines + examples)
 
-### Problem
-(statement + 2 to 3 examples + constraints)
+**Spot it:** (words that point to this approach)
 
-### Trigger
-(words in the problem that point to this pattern)
+**How I thought about it**
+- The slow way
+- The better way
+- Wrong turns I took
 
-### Thinking process
-1. Brute force and its cost
-2. The bottleneck
-3. The idea that removes the bottleneck
-4. Mistakes or wrong turns I made
-
-### Solution
+**Solution**
 (code)
 
-### Complexity
-- Time:
-- Space:
-
-### Remember
-- Edge cases
-- Gotchas
-- Interview follow-ups
+**Remember**
+- Edge cases, tricks, things to ask in an interview
 ```
