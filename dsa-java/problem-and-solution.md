@@ -217,6 +217,56 @@ static List<List<String>> solve(String[] words) {
 - **Signature trick:** to group things that are "the same in some way", compute a signature that matches for all of them and use it as the map key.
 - **Which box:** if the possible values are few and known (like a to z), a plain array is fastest. Otherwise use a set or map.
 
+## 5. Longest Consecutive Sequence
+
+**Problem:** Given an unsorted list of numbers, return the length of the longest run of consecutive values (like 4, 5, 6, 7). Must run in O(n).
+
+```
+[100, 4, 200, 1, 3, 2]         -> 4
+[0, 3, 7, 2, 5, 8, 4, 6, 0, 1] -> 9
+[1, 0, 1, 2]                   -> 3
+```
+
+**Spot it:** "Longest run of consecutive values" and "must be O(n)", which rules out sorting.
+
+**How I thought about it**
+
+- The slow way: from every number, keep asking "is the next number there?". With a set the questions are fast, but walking from every number repeats the same walks (15 steps for 1 to 5). Too slow.
+- The better way: only walk from the **start** of a run. A number is a start if the number just below it is missing. Numbers in the middle are skipped.
+- Every number gets walked over only once, by the start of its own run, so the total work is O(n).
+- Wrong turns I took:
+  - Looking at the next array element. Consecutive values are not next to each other in the array. Look them up by value in a set.
+  - Trying to do it in one pass. When 1 is read, 2 may not be in the set yet. Fill the set first, then compare.
+  - Thinking "x-1 is there, so add it". The x-1 check is only a question to decide whether to walk. It never adds to the count.
+- A set is enough, since we only ask "is it there?". No counts or positions needed.
+
+**Solution**
+
+```java
+static int solve(int[] nums) {
+    Set<Integer> set = new HashSet<>();
+    for (int x : nums) set.add(x);
+
+    int best = 0;
+    for (int x : set) {
+        if (!set.contains(x - 1)) {
+            int cur = x, length = 1;
+            while (set.contains(cur + 1)) { cur++; length++; }
+            best = Math.max(best, length);
+        }
+    }
+    return best;
+}
+```
+
+**Remember**
+
+- Loop over the **set**, not the array. With duplicate starts, an array loop can walk the same chain many times and become O(n²).
+- Empty array returns 0.
+- Duplicates count once: `[1, 0, 1, 2]` is 3, not 4.
+- Sorting works but costs O(n log n), so it is not allowed here.
+- In an interview: say the slow way first, then "only start from a number with no x-1".
+
 ---
 
 ## Template for new problems
